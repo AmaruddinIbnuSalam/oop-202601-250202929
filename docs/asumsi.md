@@ -25,6 +25,27 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman)` memeriksa irisan dengan kondisi ketat `ada.getMulai().isBefore(baru.getSelesai()) && baru.getMulai().isBefore(ada.getSelesai())` untuk kode aset yang sama.
 - Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulai` dan `BatasBentrokTest.mulaiSamaDenganSelesaiSebelumnya` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/BatasBentrokTest.java`.
 
+## A-03: meminjam aset yang sama dua kali pada hari yang sama
+- Pertanyaan: Bolehkah satu peminjam meminjam aset yang sama dua kali pada hari yang sama?
+- Keputusan: Boleh, selama rentang waktunya tidak tumpang tindih (tidak bentrok).
+- Alasan: Satu peminjam bisa membutuhkan ruang atau alat yang sama untuk dua sesi kegiatan terpisah di hari yang sama (misalnya pagi dan siang) tanpa menghalangi peminjam lain di jeda waktu di antaranya.
+- Dampak ke kode: `JadwalPeminjaman.ajukan(Peminjaman)` hanya menolak pengajuan jika `bentrok(baru)` bernilai `true` atau kuota laptop aktif terlampaui, tanpa membatasi frekuensi peminjaman per hari.
+- Tes yang membuktikan: `AturanMahasiswaTest.pinjamAsetSamaDiHariSamaSlotTerpisahDiperbolehkan` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/AturanMahasiswaTest.java`.
+
+## A-05: status aset rusak sebelum serah terima
+- Pertanyaan: Apa yang terjadi jika aset dinyatakan rusak berat atau berstatus `RUSAK`?
+- Keputusan: Aset dengan status `RUSAK` atau kondisi `RUSAK_BERAT` tidak dapat dipinjam (`bisaDipinjam()` bernilai `false`), sedangkan `RUSAK_RINGAN` dengan status `TERSEDIA` masih dapat dipinjam.
+- Alasan: Kerusakan berat membahayakan pengguna atau membuat fungsi aset tidak berjalan, sedangkan kerusakan ringan yang tidak mengganggu fungsi utama tetap bisa digunakan selama status aset `TERSEDIA`.
+- Dampak ke kode: `Aset.bisaDipinjam()` memeriksa `status == StatusAset.TERSEDIA && kondisi != Kondisi.RUSAK_BERAT`.
+- Tes yang membuktikan: `AturanMahasiswaTest.asetRusakBeratAtauStatusRusakTidakBisaDipinjam` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/AturanMahasiswaTest.java`.
+
+## A-06: pembatalan langsung dari status diajukan
+- Pertanyaan: Bolehkah peminjaman berstatus `DIAJUKAN` langsung diubah menjadi `DIBATALKAN`?
+- Keputusan: Tidak boleh; `DIAJUKAN` hanya dapat berpindah ke `DISETUJUI` atau `DITOLAK`, sedangkan `DIBATALKAN` hanya sah dari status `DISETUJUI`.
+- Alasan: Mengikuti tabel transisi status pasti di `docs/aturan-bisnis.md` agar alur persetujuan tetap konsisten dan seluruh pengajuan yang belum disetujui diproses lewat penolakan (`DITOLAK`).
+- Dampak ke kode: `Peminjaman.PERPINDAHAN_SAH` hanya mengizinkan `DISETUJUI` dan `DITOLAK` dari `DIAJUKAN`, dan `Peminjaman.ubahStatus` melempar `StatusTidakSahException` bila dicoba langsung ke `DIBATALKAN`.
+- Tes yang membuktikan: `AturanMahasiswaTest.diajukanTidakBisaLangsungDibatalkanHarusLewatDisetujui` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/AturanMahasiswaTest.java`.
+
 ## A-07: status ditolak/dibatalkan pada jadwal dan status diajukan pada kuota
 - Pertanyaan: Apakah peminjaman berstatus `DITOLAK` atau `DIBATALKAN` masih menempati jadwal? Apakah `DIAJUKAN` dihitung dalam kuota?
 - Keputusan: `DITOLAK` dan `DIBATALKAN` tidak lagi menempati jadwal; `DIAJUKAN` tidak dihitung dalam kuota laptop.
