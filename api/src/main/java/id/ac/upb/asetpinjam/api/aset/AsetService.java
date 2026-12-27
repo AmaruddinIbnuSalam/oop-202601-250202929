@@ -1,5 +1,8 @@
 package id.ac.upb.asetpinjam.api.aset;
 
+import id.ac.upb.asetpinjam.factory.AsetFactory;
+import id.ac.upb.asetpinjam.model.Aset;
+import id.ac.upb.asetpinjam.model.JenisAset;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -17,25 +20,61 @@ public class AsetService {
     }
 
     /**
-     * TODO minggu 12: buat aset dari permintaan lalu simpan.
+     * Minggu 12: buat aset dari permintaan lalu simpan.
      * Minggu 13: kode yang sudah ada melempar AsetSudahAdaException.
      */
     public AsetResponse buat(AsetRequest permintaan) {
-        throw new UnsupportedOperationException("TODO minggu 12: AsetService.buat");
+        if (permintaan == null || permintaan.jenis() == null) {
+            throw new IllegalArgumentException("permintaan dan jenis aset wajib diisi");
+        }
+        if (permintaan.kode() != null && repository.cariByKode(permintaan.kode()).isPresent()) {
+            throw new AsetSudahAdaException(permintaan.kode());
+        }
+        Aset aset = buatAsetDariPermintaan(permintaan);
+        repository.simpan(aset);
+        return AsetResponse.dari(aset);
     }
 
-    /** TODO minggu 12: tidak ketemu melempar AsetTidakDitemukanException. */
+    /** Tidak ketemu melempar AsetTidakDitemukanException. */
     public AsetResponse cari(String kode) {
-        throw new UnsupportedOperationException("TODO minggu 12: AsetService.cari");
+        Aset aset = repository.cariByKode(kode)
+                .orElseThrow(() -> new AsetTidakDitemukanException(kode));
+        return AsetResponse.dari(aset);
     }
 
-    /** TODO minggu 12. */
     public List<AsetResponse> semua() {
-        throw new UnsupportedOperationException("TODO minggu 12: AsetService.semua");
+        return repository.semua().stream()
+                .map(AsetResponse::dari)
+                .toList();
     }
 
-    /** TODO minggu 12: tidak ketemu melempar AsetTidakDitemukanException. */
+    /** Tidak ketemu melempar AsetTidakDitemukanException. */
     public void hapus(String kode) {
-        throw new UnsupportedOperationException("TODO minggu 12: AsetService.hapus");
+        if (!repository.hapus(kode)) {
+            throw new AsetTidakDitemukanException(kode);
+        }
+    }
+
+    private static Aset buatAsetDariPermintaan(AsetRequest permintaan) {
+        JenisAset jenis = permintaan.jenis();
+        return switch (jenis) {
+            case RUANG -> AsetFactory.buat(
+                    jenis,
+                    permintaan.kode(),
+                    permintaan.nama(),
+                    permintaan.kapasitas() == null ? null : String.valueOf(permintaan.kapasitas()));
+            case LAPTOP -> AsetFactory.buat(
+                    jenis,
+                    permintaan.kode(),
+                    permintaan.nama(),
+                    permintaan.spesifikasi(),
+                    permintaan.nomorInventaris());
+            case ALAT_LAB -> AsetFactory.buat(
+                    jenis,
+                    permintaan.kode(),
+                    permintaan.nama(),
+                    permintaan.laboratorium(),
+                    permintaan.tingkatRisiko());
+        };
     }
 }
