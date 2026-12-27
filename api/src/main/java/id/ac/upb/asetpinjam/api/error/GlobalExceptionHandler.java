@@ -2,9 +2,12 @@ package id.ac.upb.asetpinjam.api.error;
 
 import id.ac.upb.asetpinjam.api.aset.AsetSudahAdaException;
 import id.ac.upb.asetpinjam.api.aset.AsetTidakDitemukanException;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -29,6 +32,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<KesalahanApi> tanganiSudahAda(AsetSudahAdaException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new KesalahanApi(HttpStatus.CONFLICT.value(), ex.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<KesalahanApi> tanganiValidasi(MethodArgumentNotValidException ex) {
+        Map<String, String> kesalahan = new LinkedHashMap<>();
+        for (FieldError err : ex.getBindingResult().getFieldErrors()) {
+            kesalahan.putIfAbsent(err.getField(), err.getDefaultMessage());
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new KesalahanApi(HttpStatus.BAD_REQUEST.value(), "Validasi input gagal", kesalahan));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
