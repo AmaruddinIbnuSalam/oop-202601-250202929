@@ -215,7 +215,68 @@ classDiagram
             +JdbcPeminjamanDAO(sumberKoneksi Supplier~Connection~, asetDao AsetDAO)
             +simpan(peminjaman Peminjaman) void
             +cariById(id String) Optional~Peminjaman~
+            +semua() List~Peminjaman~
             +perbaruiStatus(id String, status StatusPeminjaman) boolean
+        }
+    }
+
+    %% ─── Paket: api ───────────────────────────────────────────────────
+    namespace api {
+        class AsetRepository {
+            <<interface>>
+            +simpan(aset Aset) void
+            +cariByKode(kode String) Optional~Aset~
+            +semua() List~Aset~
+            +hapus(kode String) boolean
+        }
+        class JdbcAsetRepository {
+            -dao JdbcAsetDAO
+            +simpan(aset Aset) void
+            +cariByKode(kode String) Optional~Aset~
+            +semua() List~Aset~
+            +hapus(kode String) boolean
+        }
+        class AsetService {
+            -repository AsetRepository
+            +buat(permintaan AsetRequest) AsetResponse
+            +cari(kode String) AsetResponse
+            +semua() List~AsetResponse~
+            +hapus(kode String) void
+        }
+        class AsetController {
+            -service AsetService
+            +buat(permintaan AsetRequest) ResponseEntity~AsetResponse~
+            +semua() List~AsetResponse~
+            +cari(kode String) AsetResponse
+            +hapus(kode String) ResponseEntity~Void~
+        }
+        class PeminjamanRepository {
+            <<interface>>
+            +simpan(peminjaman Peminjaman) void
+            +cariById(id String) Optional~Peminjaman~
+            +semua() List~Peminjaman~
+            +perbaruiStatus(id String, status StatusPeminjaman) boolean
+        }
+        class JdbcPeminjamanRepository {
+            -dao JdbcPeminjamanDAO
+        }
+        class PeminjamanService {
+            -peminjamanRepository PeminjamanRepository
+            -asetRepository AsetRepository
+            +ajukan(permintaan PeminjamanRequest) PeminjamanResponse
+            +setujui(id String) PeminjamanResponse
+            +tolak(id String) PeminjamanResponse
+            +pinjam(id String) PeminjamanResponse
+            +kembalikan(id String, permintaan KembalikanRequest) KembalikanResponse
+        }
+        class PeminjamanController {
+            -service PeminjamanService
+        }
+        class LaporanController {
+            -asetRepository AsetRepository
+            -peminjamanRepository PeminjamanRepository
+            +asetPerJenis() Map~String_Long~
+            +peminjamanPerPeriode(dari LocalDateTime, sampai LocalDateTime) List~PeminjamanResponse~
         }
     }
 
@@ -275,4 +336,19 @@ classDiagram
 
     AsetFactory ..> Aset                       : «creates»
     AsetFactory ..> JenisAset                  : «uses»
+
+    JdbcAsetRepository ..|> AsetRepository         : implements
+    JdbcAsetRepository --> JdbcAsetDAO             : wraps
+    AsetService --> AsetRepository                 : uses
+    AsetController --> AsetService                 : calls
+
+    JdbcPeminjamanRepository ..|> PeminjamanRepository : implements
+    JdbcPeminjamanRepository --> JdbcPeminjamanDAO : wraps
+    PeminjamanService --> PeminjamanRepository     : uses
+    PeminjamanService --> AsetRepository           : uses
+    PeminjamanService ..> JadwalPeminjaman         : uses
+    PeminjamanService ..> LayananDenda             : uses
+    PeminjamanController --> PeminjamanService     : calls
+    LaporanController --> AsetRepository           : uses
+    LaporanController --> PeminjamanRepository     : uses
 ```

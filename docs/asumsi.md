@@ -25,12 +25,26 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman)` memeriksa irisan dengan kondisi ketat `ada.getMulai().isBefore(baru.getSelesai()) && baru.getMulai().isBefore(ada.getSelesai())` untuk kode aset yang sama.
 - Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulai` dan `BatasBentrokTest.mulaiSamaDenganSelesaiSebelumnya` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/BatasBentrokTest.java`.
 
+## A-02: pembulatan hari keterlambatan
+- Pertanyaan: Bagaimana denda dihitung bila terlambat 1 menit atau 25 jam? (Sistem hanya mengenal hari bulat pada `hitungDenda`.)
+- Keputusan: Pembulatan ke atas (*ceiling*) per 24 jam penuh; keterlambatan 1 menit hingga 24 jam dihitung 1 hari, sedangkan 25 jam dihitung 2 hari.
+- Alasan: Keterlambatan melewati batas waktu selesai sudah mengganggu peminjam sesi berikutnya, sehingga keterlambatan sekecil apa pun tetap dihitung minimal 1 hari keterlambatan agar selaras dengan parameter `hariTerlambat` bertipe bilangan bulat pada `Aset.hitungDenda(int)`.
+- Dampak ke kode: `PeminjamanService.hitungHariTerlambat(LocalDateTime, LocalDateTime)` menghitung selisih menit dan membulatkan ke atas dengan `(menitTerlambat + 1439) / 1440`.
+- Tes yang membuktikan: `AturanMahasiswaTest.pembulatanHariTerlambatKeAtas` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/AturanMahasiswaTest.java` dan `Minggu14PeminjamanApiTest.pengembalianTerlambatMenghitungDenda` di `api/src/test/java/id/ac/upb/asetpinjam/api/Minggu14PeminjamanApiTest.java`.
+
 ## A-03: meminjam aset yang sama dua kali pada hari yang sama
 - Pertanyaan: Bolehkah satu peminjam meminjam aset yang sama dua kali pada hari yang sama?
 - Keputusan: Boleh, selama rentang waktunya tidak tumpang tindih (tidak bentrok).
 - Alasan: Satu peminjam bisa membutuhkan ruang atau alat yang sama untuk dua sesi kegiatan terpisah di hari yang sama (misalnya pagi dan siang) tanpa menghalangi peminjam lain di jeda waktu di antaranya.
 - Dampak ke kode: `JadwalPeminjaman.ajukan(Peminjaman)` hanya menolak pengajuan jika `bentrok(baru)` bernilai `true` atau kuota laptop aktif terlampaui, tanpa membatasi frekuensi peminjaman per hari.
 - Tes yang membuktikan: `AturanMahasiswaTest.pinjamAsetSamaDiHariSamaSlotTerpisahDiperbolehkan` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/AturanMahasiswaTest.java`.
+
+## A-04: kondisi aset memburuk saat pengembalian tanpa saksi
+- Pertanyaan: Siapa menanggung biaya bila kondisi aset saat kembali lebih buruk dan tidak ada saksi?
+- Keputusan: Peminjam terakhir yang mengembalikan aset bertanggung jawab atas penurunan kondisi, dan aset dengan kondisi `RUSAK_BERAT` langsung ditolak untuk peminjaman berikutnya.
+- Alasan: Peminjam bertanggung jawab menjaga kondisi aset selama masa pinjam sesuai bukti serah terima awal; jika kondisi berubah menjadi `RUSAK_BERAT`, sistem harus mencegah aset dipinjamkan kembali.
+- Dampak ke kode: `Aset.setKondisi(Kondisi)` memperbarui kondisi aset dan `Aset.bisaDipinjam()` menolak peminjaman jika `kondisi == Kondisi.RUSAK_BERAT`.
+- Tes yang membuktikan: `AturanMahasiswaTest.asetRusakBeratAtauStatusRusakTidakBisaDipinjam` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/AturanMahasiswaTest.java`.
 
 ## A-05: status aset rusak sebelum serah terima
 - Pertanyaan: Apa yang terjadi jika aset dinyatakan rusak berat atau berstatus `RUSAK`?
@@ -55,4 +69,7 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 
 ## Asumsi lain
 
-Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubahan skema database, format error API, dan seterusnya.
+- **Rumus `DendaProgresif`:** Menggunakan denda flat ditambah penalti kuadratik `hariTerlambat * hariTerlambat * 500` agar denda meningkat seiring lamanya keterlambatan dan tetap `0` jika `hariTerlambat <= 0`.
+- **Profil Spring `jdbc` untuk integrasi PostgreSQL:** `JdbcAsetRepository` dan `JdbcPeminjamanRepository` diberi anotasi `@Profile("jdbc")` dan `@Primary` agar saat pengujian unit/API minggu 12–13 berjalan tanpa database (`InMemoryAsetRepository` & `InMemoryPeminjamanRepository`), seluruh tes tetap terisolasi dan hijau, sedangkan saat dijalankan lewat `docker compose up` (`SPRING_PROFILES_ACTIVE=jdbc`) sistem otomatis memakai PostgreSQL.
+- **Batas durasi ruang (`Varian.aktif().batasDurasiJam`):** Pengajuan peminjaman jenis `RUANG` dengan durasi melebihi `batasDurasiJam` ditolak di `PeminjamanService.ajukan` dengan `IllegalArgumentException` (HTTP `400`).
+- **Pembungkus generik `Halaman<T>`:** Disediakan pada paket `api.aset` untuk memfasilitasi paginasi hasil yang *type-safe* di lapisan API.

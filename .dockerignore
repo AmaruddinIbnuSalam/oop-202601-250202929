@@ -1,0 +1,10 @@
+target/
+core/target/
+api/target/
+.git/
+.env
+.idea/
+.vscode/
+*.md
+*.log
+

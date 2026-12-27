@@ -135,5 +135,22 @@ class AturanMahasiswaTest {
         assertThatThrownBy(() -> new LayananDenda(new DendaFlat()).hitung(null, 1))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void pembulatanHariTerlambatKeAtas() {
+        // Arrange (A-02): 1 menit -> 1 hari, 25 jam -> 2 hari
+        long tarifDasar = Varian.aktif().dendaPerHari;
+        Aset ruang = ruang("R-401");
+        LayananDenda denda = new LayananDenda(new DendaFlat());
+
+        int hari1Menit = (int) ((1 + 1439) / 1440);
+        int hari25Jam = (int) ((25L * 60 + 1439) / 1440);
+
+        // Act & Assert
+        assertThat(hari1Menit).isEqualTo(1);
+        assertThat(hari25Jam).isEqualTo(2);
+        assertThat(denda.hitung(ruang, hari1Menit)).isEqualTo(tarifDasar);
+        assertThat(denda.hitung(ruang, hari25Jam)).isEqualTo(2L * tarifDasar);
+    }
 }
 

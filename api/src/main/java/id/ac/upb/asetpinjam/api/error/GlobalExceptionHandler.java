@@ -2,6 +2,10 @@ package id.ac.upb.asetpinjam.api.error;
 
 import id.ac.upb.asetpinjam.api.aset.AsetSudahAdaException;
 import id.ac.upb.asetpinjam.api.aset.AsetTidakDitemukanException;
+import id.ac.upb.asetpinjam.exception.DataAksesException;
+import id.ac.upb.asetpinjam.exception.KuotaHabisException;
+import id.ac.upb.asetpinjam.exception.PeminjamanBentrokException;
+import id.ac.upb.asetpinjam.exception.StatusTidakSahException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -12,12 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Minggu 12-13: satu tempat memetakan exception ke respons HTTP berbentuk KesalahanApi.
- *
- * <p>Pemetaan yang diuji:
- * AsetTidakDitemukanException -> 404; AsetSudahAdaException -> 409;
- * MethodArgumentNotValidException (validasi @Valid) -> 400 dengan "kesalahan" berisi pesan per field;
- * IllegalArgumentException (mis. dari AsetFactory) -> 400.
+ * Minggu 12-14: satu tempat memetakan exception ke respons HTTP berbentuk KesalahanApi.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -28,8 +27,8 @@ public class GlobalExceptionHandler {
                 .body(new KesalahanApi(HttpStatus.NOT_FOUND.value(), ex.getMessage(), Map.of()));
     }
 
-    @ExceptionHandler(AsetSudahAdaException.class)
-    public ResponseEntity<KesalahanApi> tanganiSudahAda(AsetSudahAdaException ex) {
+    @ExceptionHandler({AsetSudahAdaException.class, PeminjamanBentrokException.class})
+    public ResponseEntity<KesalahanApi> tanganiKonflik(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new KesalahanApi(HttpStatus.CONFLICT.value(), ex.getMessage(), Map.of()));
     }
@@ -44,9 +43,19 @@ public class GlobalExceptionHandler {
                 .body(new KesalahanApi(HttpStatus.BAD_REQUEST.value(), "Validasi input gagal", kesalahan));
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<KesalahanApi> tanganiArgumenTidakSah(IllegalArgumentException ex) {
+    @ExceptionHandler({
+        IllegalArgumentException.class,
+        KuotaHabisException.class,
+        StatusTidakSahException.class
+    })
+    public ResponseEntity<KesalahanApi> tanganiPermintaanTidakSah(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new KesalahanApi(HttpStatus.BAD_REQUEST.value(), ex.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(DataAksesException.class)
+    public ResponseEntity<KesalahanApi> tanganiDataAkses(DataAksesException ex) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new KesalahanApi(HttpStatus.INTERNAL_SERVER_ERROR.value(), ex.getMessage(), Map.of()));
     }
 }
