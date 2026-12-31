@@ -22,6 +22,24 @@ bash scripts/uji.sh       # jalankan tes minggu 1 sampai minggu aktif
 .\scripts\uji.ps1
 ```
 
+## Menjalankan Aplikasi Lengkap (Docker Compose & API)
+
+1. Salin berkas lingkungan contoh menjadi `.env` dan isi `DB_PASSWORD`:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. Bangun dan jalankan database PostgreSQL 16 serta layanan REST API:
+   ```powershell
+   docker compose up --build
+   ```
+3. Setelah muncul log `Started AsetPinjamApplication`, buka dokumentasi interaktif:
+   - **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+   - **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
+4. Endpoint utama yang tersedia:
+   - `/api/aset` (`POST`, `GET`, `GET /{kode}`, `DELETE /{kode}`)
+   - `/api/peminjaman` (`POST`, `GET`, `GET /{id}`, `POST /{id}/setujui`, `POST /{id}/tolak`, `POST /{id}/pinjam`, `POST /{id}/kembalikan`)
+   - `/api/laporan/aset-per-jenis` dan `/api/laporan/peminjaman-per-periode`
+
 `minggu-aktif.txt` diatur dosen dan ikut terbarui lewat `upstream`. Tes minggu yang belum aktif tidak dijalankan.
 
 ## Panduan lengkap dari nol
